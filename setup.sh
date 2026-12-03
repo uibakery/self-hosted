@@ -69,7 +69,6 @@ auth_device_info_secret=$(existing_or_generated_secret UI_BAKERY_AUTH_DEVICE_INF
 mfa_secret=$(existing_or_generated_secret UI_BAKERY_MFA_SECRET 32)
 
 # An existing install keeps its database passwords: its database volumes were initialized with them.
-# update.sh replaces the default passwords of installs created before they were generated.
 if [ -e .env ]; then
   db_password=$(existing_env_value UI_BAKERY_DB_PASSWORD)
   internal_database_password=$(existing_env_value UI_BAKERY_INTERNAL_DATABASE_PASSWORD)
