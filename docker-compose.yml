@@ -61,12 +61,12 @@ services:
     environment:
       MYSQL_DATABASE: "bakery"
       MYSQL_USER: "bakery"
-      MYSQL_PASSWORD: "bakery"
-      MYSQL_ROOT_PASSWORD: "root"
+      MYSQL_PASSWORD: "${UI_BAKERY_DB_PASSWORD:-bakery}"
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
     volumes:
       - my-db:/var/lib/mysql
     healthcheck:
-      test: mysql -h localhost -u bakery --password=bakery -e "select 1";
+      test: mysql -h localhost -u bakery --password="$$MYSQL_PASSWORD" -e "select 1";
       timeout: 1s
       interval: 10s
       retries: 10
@@ -78,7 +78,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: "bakery"
-      POSTGRES_PASSWORD: "bakery"
+      POSTGRES_PASSWORD: "${UI_BAKERY_INTERNAL_DATABASE_PASSWORD:-bakery}"
       POSTGRES_DB: "bakery"
     healthcheck:
       test: pg_isready -U bakery
