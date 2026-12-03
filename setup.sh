@@ -44,13 +44,39 @@ done
 url=${url:-http://localhost}
 printf "URL: ${url}\n\n"
 
-jwt_secret=$(LC_ALL=C tr -cd "A-Za-z0-9" < /dev/urandom | head -c 42 | xargs -0)
-jwt_service_account_secret=$(LC_ALL=C tr -cd "A-Za-z0-9" < /dev/urandom | head -c 55 | xargs -0)
-jwt_refresh_secret=$(LC_ALL=C tr -cd "A-Za-z0-9" < /dev/urandom | head -c 42 | xargs -0)
-credentials_secret=$(LC_ALL=C tr -cd "A-Za-z0-9" < /dev/urandom | head -c 32 | xargs -0)
-project_private_key_secret=$(LC_ALL=C tr -cd "A-Za-z0-9" < /dev/urandom | head -c 32 | xargs -0)
-auth_device_info_secret=$(LC_ALL=C tr -cd "A-Za-z0-9" < /dev/urandom | head -c 32 | xargs -0)
-mfa_secret=$(LC_ALL=C tr -cd "A-Za-z0-9" < /dev/urandom | head -c 32 | xargs -0)
+generate_secret() {
+  LC_ALL=C tr -cd "A-Za-z0-9" < /dev/urandom | head -c "$1" | xargs -0
+}
+
+existing_env_value() {
+  if [ -e .env ]; then
+    grep -E "^$1=" .env | tail -n 1 | cut -d '=' -f 2-
+  fi
+}
+
+existing_or_generated_secret() {
+  local value
+  value=$(existing_env_value "$1")
+  echo "${value:-$(generate_secret "$2")}"
+}
+
+jwt_secret=$(existing_or_generated_secret UI_BAKERY_JWT_SECRET 42)
+jwt_service_account_secret=$(existing_or_generated_secret UI_BAKERY_JWT_SERVICE_ACCOUNT_SECRET 55)
+jwt_refresh_secret=$(existing_or_generated_secret UI_BAKERY_JWT_REFRESH_SECRET 42)
+credentials_secret=$(existing_or_generated_secret UI_BAKERY_CREDENTIALS_SECRET 32)
+project_private_key_secret=$(existing_or_generated_secret UI_BAKERY_PROJECT_PRIVATE_KEY_SECRET 32)
+auth_device_info_secret=$(existing_or_generated_secret UI_BAKERY_AUTH_DEVICE_INFO_SECRET 32)
+mfa_secret=$(existing_or_generated_secret UI_BAKERY_MFA_SECRET 32)
+
+# An existing install keeps its database passwords: its database volumes were initialized with them.
+# update.sh replaces the default passwords of installs created before they were generated.
+if [ -e .env ]; then
+  db_password=$(existing_env_value UI_BAKERY_DB_PASSWORD)
+  internal_database_password=$(existing_env_value UI_BAKERY_INTERNAL_DATABASE_PASSWORD)
+else
+  db_password=$(generate_secret 32)
+  internal_database_password=$(generate_secret 32)
+fi
 
 if [ -e .env ]; then
   cp .env .env_old
@@ -68,6 +94,12 @@ echo "UI_BAKERY_PROJECT_PRIVATE_KEY_SECRET=${project_private_key_secret}" >> .en
 echo "UI_BAKERY_AUTH_DEVICE_INFO_SECRET=${auth_device_info_secret}" >> .env
 echo "UI_BAKERY_MFA_SECRET=${mfa_secret}" >> .env
 echo "UI_BAKERY_INTERNAL_API_URL=http://bakery-back:8080" >> .env
+if [ -n "${db_password}" ]; then
+  echo "UI_BAKERY_DB_PASSWORD=${db_password}" >> .env
+fi
+if [ -n "${internal_database_password}" ]; then
+  echo "UI_BAKERY_INTERNAL_DATABASE_PASSWORD=${internal_database_password}" >> .env
+fi
 
 printf "${CYAN}License setup\n${NC}"
 printf "Register and generate an on-premise license key:\n"
