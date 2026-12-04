@@ -55,6 +55,7 @@ This document describes how to deploy ui-bakery on-prem via `install.sh` script.
 - Linux-based OS (e.g. Ubuntu 18.04).
 - Minimum 2 `vCPUs`, 4 `GiB` memory and 20 `GiB` of storage.
 - Must have full rights to use "sudo".
+- OpenSSL 1.1.1 or later with Ed25519 support.
 - These domains are accessible from your network:
   - https://cruibakeryonprem.westeurope.data.azurecr.io
   - https://cruibakeryonprem.centralus.data.azurecr.io
@@ -75,6 +76,14 @@ This document describes how to deploy ui-bakery on-prem via `install.sh` script.
 
 ### Other installation options
 For additional installation instructions, such as those for Azure, AWS, GCP, Kubernetes, and more, please visit the [documentation website](https://docs.uibakery.io/on-premise/installing-on-premise-version).
+
+### Python runtime keys
+
+The installer generates an Ed25519 pair for Python requests. The private key file belongs to the datasource service, and the public key file belongs to the Python runtime.
+
+Before upgrading an existing Compose installation, use the current `update.sh` from this repository. For a manual Compose setup or upgrade, run `bash generate-python-runtime-keys.sh .` next to the Compose files. Roll out the new datasource image first, then the new Python runtime image.
+
+For Kubernetes, generate the files in a private directory and apply them to separate resources in the `ui-bakery` namespace before rolling out the workloads. Use `python-runtime-signing.env` for the `ui-bakery-python-runtime-signing` Secret and `python-runtime-verification.env` for the `ui-bakery-python-runtime-verification` ConfigMap. Roll out datasource first.
 
 ## Documentation
 
