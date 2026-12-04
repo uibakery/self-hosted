@@ -70,14 +70,16 @@ cd ui-bakery-on-premise
 if [[ "$1" == "TEST" ]]; then
   cp ../setup.sh ./setup.sh
   cp ../update.sh ./update.sh
+  cp ../generate-python-runtime-keys.sh ./generate-python-runtime-keys.sh || exit $?
 else
   curl -s -k -L -o setup.sh https://raw.githubusercontent.com/uibakery/self-hosted/main/setup.sh
   curl -s -k -L -o update.sh https://raw.githubusercontent.com/uibakery/self-hosted/main/update.sh
+  curl -fsSL -o generate-python-runtime-keys.sh https://raw.githubusercontent.com/uibakery/self-hosted/main/generate-python-runtime-keys.sh || exit $?
 fi
 curl -s -k -L -o docker-compose.yml https://raw.githubusercontent.com/uibakery/self-hosted/main/docker-compose.yml
 
 export SESSION_ID
-bash ./setup.sh
+bash ./setup.sh || exit $?
 echo "Starting the application... May require sudo password"
 
 if [ -z "$DOCKER_COMPOSE_COMMAND" ]; then

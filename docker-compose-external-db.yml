@@ -28,7 +28,9 @@ services:
     container_name: datasource
     image: cruibakeryonprem.azurecr.io/cloud/datasource:latest
     restart: always
-    env_file: .env
+    env_file:
+      - .env
+      - python-runtime-signing.env
 
   bakery-back:
     container_name: bakery-back
@@ -46,4 +48,6 @@ services:
     container_name: python-runtime
     image: cruibakeryonprem.azurecr.io/cloud/python-runtime:latest
     restart: always
-    env_file: .env
+    env_file:
+      - .env
+      - python-runtime-verification.env

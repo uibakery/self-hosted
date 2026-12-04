@@ -18,6 +18,12 @@ spec:
         envFrom:
           - configMapRef:
               name: ui-bakery-configmap
+        env:
+          - name: UI_BAKERY_PYTHON_RUNTIME_VERIFICATION_KEY
+            valueFrom:
+              configMapKeyRef:
+                name: ui-bakery-python-runtime-verification
+                key: UI_BAKERY_PYTHON_RUNTIME_VERIFICATION_KEY
         resources:
           requests:
             memory: "256Mi"
