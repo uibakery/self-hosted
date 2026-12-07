@@ -23,32 +23,12 @@ fi
 
 printf "Docker compose restart requires sudo permissions\n"
 
-if [[ -f docker-compose.yml || -f docker-compose-external-db.yml ]]; then
-  automation_signing_key=$(grep -E '^UI_BAKERY_AUTOMATION_SIGNING_KEY=' .env | tail -n 1 | cut -d '=' -f 2-)
-  if [ -z "${automation_signing_key}" ]; then
-    automation_signing_key=$(
-      set -o pipefail
-      openssl genpkey -algorithm ED25519 -outform DER | openssl base64 -A
-    ) || exit $?
-  fi
-  automation_verification_key=$(
-    set -o pipefail
-    printf '%s' "${automation_signing_key}" | openssl base64 -A -d | openssl pkey -inform DER -pubout -outform DER | openssl base64 -A
-  ) || exit $?
-
-  sed -i_old -E '/^UI_BAKERY_AUTOMATION_(SIGNING|VERIFICATION)_KEY=/d' .env || exit $?
-  printf '%s\n' "UI_BAKERY_AUTOMATION_SIGNING_KEY=${automation_signing_key}" \
-    "UI_BAKERY_AUTOMATION_VERIFICATION_KEY=${automation_verification_key}" >> .env || exit $?
-fi
-
 if [ -e docker-compose.yml ]; then
   cp docker-compose.yml docker-compose_old.yml
   curl -s -k -L -o docker-compose.yml https://raw.githubusercontent.com/uibakery/self-hosted/main/docker-compose.yml
 
   sudo $DOCKER_COMPOSE_COMMAND build --pull
-  sudo $DOCKER_COMPOSE_COMMAND pull &&
-    sudo $DOCKER_COMPOSE_COMMAND up -d bakery-back &&
-    sudo $DOCKER_COMPOSE_COMMAND up -d || exit $?
+  sudo $DOCKER_COMPOSE_COMMAND pull && sudo $DOCKER_COMPOSE_COMMAND up -d
   sudo docker image prune -a -f
 fi
 
@@ -57,9 +37,7 @@ if [ -e docker-compose-external-db.yml ]; then
   curl -s -k -L -o docker-compose-external-db.yml https://raw.githubusercontent.com/uibakery/self-hosted/main/docker-compose-external-db.yml
 
   sudo $DOCKER_COMPOSE_COMMAND -f docker-compose-external-db.yml build --pull
-  sudo $DOCKER_COMPOSE_COMMAND -f docker-compose-external-db.yml pull &&
-    sudo $DOCKER_COMPOSE_COMMAND -f docker-compose-external-db.yml up -d bakery-back &&
-    sudo $DOCKER_COMPOSE_COMMAND -f docker-compose-external-db.yml up -d || exit $?
+  sudo $DOCKER_COMPOSE_COMMAND update.sh -f docker-compose-external-db.yml pull && sudo $DOCKER_COMPOSE_COMMAND -f docker-compose-external-db.yml up -d
   sudo docker image prune -a -f
 fi
 
