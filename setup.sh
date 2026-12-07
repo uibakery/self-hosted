@@ -73,7 +73,7 @@ automation_signing_key=$(existing_env_value UI_BAKERY_AUTOMATION_SIGNING_KEY)
 if [ -z "${automation_signing_key}" ]; then
   automation_signing_key=$(
     set -o pipefail
-    openssl genpkey -algorithm ED25519 | openssl pkcs8 -topk8 -nocrypt -outform DER | openssl base64 -A
+    openssl genpkey -algorithm ED25519 -outform DER | openssl base64 -A
   ) || exit $?
 fi
 automation_verification_key=$(

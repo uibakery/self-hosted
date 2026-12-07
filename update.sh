@@ -24,13 +24,11 @@ fi
 printf "Docker compose restart requires sudo permissions\n"
 
 if [[ -f docker-compose.yml || -f docker-compose-external-db.yml ]]; then
-  existing_signing_key=$(grep -E '^UI_BAKERY_AUTOMATION_SIGNING_KEY=' .env | tail -n 1 | cut -d '=' -f 2-)
-  existing_verification_key=$(grep -E '^UI_BAKERY_AUTOMATION_VERIFICATION_KEY=' .env | tail -n 1 | cut -d '=' -f 2-)
-  automation_signing_key=${existing_signing_key}
+  automation_signing_key=$(grep -E '^UI_BAKERY_AUTOMATION_SIGNING_KEY=' .env | tail -n 1 | cut -d '=' -f 2-)
   if [ -z "${automation_signing_key}" ]; then
     automation_signing_key=$(
       set -o pipefail
-      openssl genpkey -algorithm ED25519 | openssl pkcs8 -topk8 -nocrypt -outform DER | openssl base64 -A
+      openssl genpkey -algorithm ED25519 -outform DER | openssl base64 -A
     ) || exit $?
   fi
   automation_verification_key=$(
@@ -38,16 +36,9 @@ if [[ -f docker-compose.yml || -f docker-compose-external-db.yml ]]; then
     printf '%s' "${automation_signing_key}" | openssl base64 -A -d | openssl pkey -inform DER -pubout -outform DER | openssl base64 -A
   ) || exit $?
 
-  if [ -n "${existing_verification_key}" ] && [ "${existing_verification_key}" != "${automation_verification_key}" ]; then
-    printf "${RED}Automation signing and verification keys do not match.${NC}\n" >&2
-    exit 1
-  fi
-  if [ -z "${existing_signing_key}" ]; then
-    printf '\nUI_BAKERY_AUTOMATION_SIGNING_KEY=%s\n' "${automation_signing_key}" >> .env || exit $?
-  fi
-  if [ -z "${existing_verification_key}" ]; then
-    printf '\nUI_BAKERY_AUTOMATION_VERIFICATION_KEY=%s\n' "${automation_verification_key}" >> .env || exit $?
-  fi
+  sed -i_old -E '/^UI_BAKERY_AUTOMATION_(SIGNING|VERIFICATION)_KEY=/d' .env || exit $?
+  printf '%s\n' "UI_BAKERY_AUTOMATION_SIGNING_KEY=${automation_signing_key}" \
+    "UI_BAKERY_AUTOMATION_VERIFICATION_KEY=${automation_verification_key}" >> .env || exit $?
 fi
 
 if [ -e docker-compose.yml ]; then
