@@ -50,9 +50,7 @@ services:
     container_name: python-runtime
     image: cruibakeryonprem.azurecr.io/cloud/python-runtime:${UI_BAKERY_VERSION:-latest}
     restart: always
-    env_file:
-      - .env
-      - python-runtime-verification.env
+    env_file: .env
 
   db:
     platform: linux/amd64

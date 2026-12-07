@@ -13,7 +13,6 @@ then
 fi
 
 printf "${CYAN}Starting UI Bakery configuration...\n${NC}"
-bash "$(dirname "${BASH_SOURCE[0]}")/generate-python-runtime-keys.sh" . || exit $?
 
 printf "Enter PORT[3030]:\n"
 while read port; do
@@ -81,6 +80,7 @@ while read license; do
 done
 
 echo "UI_BAKERY_LICENSE_KEY=${license}" >> .env
+bash "$(dirname "${BASH_SOURCE[0]}")/generate-python-runtime-keys.sh" . || exit $?
 
 curl --connect-timeout 15 --max-time 20 -s -XPOST -H "Content-type: application/json" -d '{"event": "license", "session": "'"${SESSION_ID}"'", "key": "'"${license}"'"}' $LICENCE_SERVER  &> /dev/null
 

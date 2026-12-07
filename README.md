@@ -79,11 +79,11 @@ For additional installation instructions, such as those for Azure, AWS, GCP, Kub
 
 ### Python runtime keys
 
-The installer generates an Ed25519 pair for Python requests. The private key file belongs to the datasource service, and the public key file belongs to the Python runtime.
+The installer generates an Ed25519 pair for Python requests. It keeps the private key in `python-runtime-signing.env`, which Compose loads only into datasource, and writes the public verification key to the shared `.env`.
 
-Before upgrading an existing Compose installation, use the current `update.sh` from this repository. For a manual Compose setup or upgrade, run `bash generate-python-runtime-keys.sh .` next to the Compose files. Roll out the new datasource image first, then the new Python runtime image.
+Before upgrading an existing Compose installation, use the current `update.sh` from this repository. For a manual Compose setup or upgrade, run `bash generate-python-runtime-keys.sh .` after configuring `.env` and before starting or updating the stack. Roll out the new datasource image first, then the new Python runtime image.
 
-For Kubernetes, generate the files in a private directory and apply them to separate resources in the `ui-bakery` namespace before rolling out the workloads. Use `python-runtime-signing.env` for the `ui-bakery-python-runtime-signing` Secret and `python-runtime-verification.env` for the `ui-bakery-python-runtime-verification` ConfigMap. Roll out datasource first.
+For Kubernetes, generate the keys in an empty private directory before rolling out the workloads. In the `ui-bakery` namespace, use `python-runtime-signing.env` for the `ui-bakery-python-runtime-signing` Secret and the generated `.env`, which contains only the verification key, for the `ui-bakery-python-runtime-verification` ConfigMap. Roll out datasource first.
 
 ## Documentation
 
