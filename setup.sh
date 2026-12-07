@@ -13,7 +13,6 @@ then
 fi
 
 printf "${CYAN}Starting UI Bakery configuration...\n${NC}"
-bash "$(dirname "${BASH_SOURCE[0]}")/generate-automation-keys.sh" . || exit $?
 
 printf "Enter PORT[3030]:\n"
 while read port; do
@@ -70,6 +69,18 @@ project_private_key_secret=$(existing_or_generated_secret UI_BAKERY_PROJECT_PRIV
 auth_device_info_secret=$(existing_or_generated_secret UI_BAKERY_AUTH_DEVICE_INFO_SECRET 32)
 mfa_secret=$(existing_or_generated_secret UI_BAKERY_MFA_SECRET 32)
 
+automation_signing_key=$(existing_env_value UI_BAKERY_AUTOMATION_SIGNING_KEY)
+if [ -z "${automation_signing_key}" ]; then
+  automation_signing_key=$(
+    set -o pipefail
+    openssl genpkey -algorithm ED25519 | openssl pkcs8 -topk8 -nocrypt -outform DER | openssl base64 -A
+  ) || exit $?
+fi
+automation_verification_key=$(
+  set -o pipefail
+  printf '%s' "${automation_signing_key}" | openssl base64 -A -d | openssl pkey -inform DER -pubout -outform DER | openssl base64 -A
+) || exit $?
+
 # An existing install keeps its database passwords: its database volumes were initialized with them.
 if [ -e .env ]; then
   db_password=$(existing_env_value UI_BAKERY_DB_PASSWORD)
@@ -95,6 +106,8 @@ echo "UI_BAKERY_DATASOURCE_PAYLOAD_SECRET=${datasource_payload_secret}" >> .env
 echo "UI_BAKERY_PROJECT_PRIVATE_KEY_SECRET=${project_private_key_secret}" >> .env
 echo "UI_BAKERY_AUTH_DEVICE_INFO_SECRET=${auth_device_info_secret}" >> .env
 echo "UI_BAKERY_MFA_SECRET=${mfa_secret}" >> .env
+echo "UI_BAKERY_AUTOMATION_SIGNING_KEY=${automation_signing_key}" >> .env
+echo "UI_BAKERY_AUTOMATION_VERIFICATION_KEY=${automation_verification_key}" >> .env
 echo "UI_BAKERY_INTERNAL_API_URL=http://bakery-back:8080" >> .env
 if [ -n "${db_password}" ]; then
   echo "UI_BAKERY_DB_PASSWORD=${db_password}" >> .env

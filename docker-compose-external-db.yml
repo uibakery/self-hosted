@@ -34,17 +34,13 @@ services:
     container_name: bakery-back
     image: cruibakeryonprem.azurecr.io/cloud/bakery-back:latest
     restart: always
-    env_file:
-      - .env
-      - automation-signing.env
+    env_file: .env
 
   automation:
     container_name: automation
     image: cruibakeryonprem.azurecr.io/cloud/automation:latest
     restart: always
-    env_file:
-      - .env
-      - automation-verification.env
+    env_file: .env
     
   python-runtime:
     container_name: python-runtime
