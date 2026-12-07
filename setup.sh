@@ -13,6 +13,7 @@ then
 fi
 
 printf "${CYAN}Starting UI Bakery configuration...\n${NC}"
+bash "$(dirname "${BASH_SOURCE[0]}")/generate-automation-keys.sh" . || exit $?
 
 printf "Enter PORT[3030]:\n"
 while read port; do

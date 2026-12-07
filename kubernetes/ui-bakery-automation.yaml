@@ -18,6 +18,13 @@ spec:
         envFrom:
           - configMapRef:
               name: ui-bakery-configmap
+        env:
+          - name: UI_BAKERY_AUTOMATION_VERIFICATION_KEY
+            valueFrom:
+              configMapKeyRef:
+                name: ui-bakery-automation-verification
+                key: UI_BAKERY_AUTOMATION_VERIFICATION_KEY
+                optional: true
         resources:
           requests:
             memory: "512Mi"

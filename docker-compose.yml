@@ -36,13 +36,17 @@ services:
         condition: service_healthy
     image: cruibakeryonprem.azurecr.io/cloud/bakery-back:${UI_BAKERY_VERSION:-latest}
     restart: always
-    env_file: .env
+    env_file:
+      - .env
+      - automation-signing.env
 
   automation:
     container_name: automation
     image: cruibakeryonprem.azurecr.io/cloud/automation:${UI_BAKERY_VERSION:-latest}
     restart: always
-    env_file: .env
+    env_file:
+      - .env
+      - automation-verification.env
 
   python-runtime:
     container_name: python-runtime

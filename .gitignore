@@ -20,4 +20,6 @@ Thumbs.db
 
 .env
 .env_old
+automation-signing.env*
+automation-verification.env*
 ui-bakery-on-premise

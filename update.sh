@@ -23,12 +23,19 @@ fi
 
 printf "Docker compose restart requires sudo permissions\n"
 
+if [[ -f docker-compose.yml || -f docker-compose-external-db.yml ]]; then
+  curl -fsSL -o generate-automation-keys.sh https://raw.githubusercontent.com/uibakery/self-hosted/main/generate-automation-keys.sh || exit $?
+  bash ./generate-automation-keys.sh . || exit $?
+fi
+
 if [ -e docker-compose.yml ]; then
   cp docker-compose.yml docker-compose_old.yml
   curl -s -k -L -o docker-compose.yml https://raw.githubusercontent.com/uibakery/self-hosted/main/docker-compose.yml
 
   sudo $DOCKER_COMPOSE_COMMAND build --pull
-  sudo $DOCKER_COMPOSE_COMMAND pull && sudo $DOCKER_COMPOSE_COMMAND up -d
+  sudo $DOCKER_COMPOSE_COMMAND pull &&
+    sudo $DOCKER_COMPOSE_COMMAND up -d bakery-back &&
+    sudo $DOCKER_COMPOSE_COMMAND up -d || exit $?
   sudo docker image prune -a -f
 fi
 
@@ -37,7 +44,9 @@ if [ -e docker-compose-external-db.yml ]; then
   curl -s -k -L -o docker-compose-external-db.yml https://raw.githubusercontent.com/uibakery/self-hosted/main/docker-compose-external-db.yml
 
   sudo $DOCKER_COMPOSE_COMMAND -f docker-compose-external-db.yml build --pull
-  sudo $DOCKER_COMPOSE_COMMAND update.sh -f docker-compose-external-db.yml pull && sudo $DOCKER_COMPOSE_COMMAND -f docker-compose-external-db.yml up -d
+  sudo $DOCKER_COMPOSE_COMMAND -f docker-compose-external-db.yml pull &&
+    sudo $DOCKER_COMPOSE_COMMAND -f docker-compose-external-db.yml up -d bakery-back &&
+    sudo $DOCKER_COMPOSE_COMMAND -f docker-compose-external-db.yml up -d || exit $?
   sudo docker image prune -a -f
 fi
 
