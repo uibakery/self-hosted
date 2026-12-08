@@ -24,6 +24,7 @@ spec:
               configMapKeyRef:
                 name: ui-bakery-python-runtime-verification
                 key: UI_BAKERY_PYTHON_RUNTIME_VERIFICATION_KEY
+                optional: true
         resources:
           requests:
             memory: "256Mi"
