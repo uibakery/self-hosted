@@ -1,0 +1,4 @@
+services:
+  datasource:
+    env_file:
+      - python-runtime-signing.env
