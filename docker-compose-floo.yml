@@ -1,0 +1,90 @@
+# UI Bakery with Floo managed Postgres.
+#
+# This variant is docker-compose.yml without the bundled `bakery-db`
+# Postgres service: use a managed Postgres database on Floo
+# (https://getfloo.com) instead of running Postgres yourself, and add it
+# in UI Bakery as a Postgres datasource using the connection details
+# Floo provides. See "Using Floo managed Postgres" in README.md.
+#
+# The primary UI Bakery database (`db`, MySQL) is unchanged: Floo
+# Postgres replaces only the bundled internal Postgres datasource, not
+# the MySQL database UI Bakery itself runs on.
+#
+# Usage: docker compose -f docker-compose-floo.yml up -d
+# (with the same .env the basic installation generates)
+
+services:
+  bakery-gateway:
+    container_name: gateway
+    depends_on:
+      - "bakery-front"
+      - "workbench-front"
+      - "bakery-back"
+    image: cruibakeryonprem.azurecr.io/cloud/gateway:${UI_BAKERY_VERSION:-latest}
+    restart: always
+    env_file: .env
+    ports:
+      - "${UI_BAKERY_PORT:-3030}:3030"
+
+  bakery-front:
+    container_name: bakery-front
+    image: cruibakeryonprem.azurecr.io/cloud/bakery-front:${UI_BAKERY_VERSION:-latest}
+    restart: always
+    env_file: .env
+
+  workbench-front:
+    container_name: workbench-front
+    image: cruibakeryonprem.azurecr.io/cloud/workbench-front:${UI_BAKERY_VERSION:-latest}
+    restart: always
+    env_file: .env
+
+  datasource:
+    container_name: datasource
+    image: cruibakeryonprem.azurecr.io/cloud/datasource:${UI_BAKERY_VERSION:-latest}
+    restart: always
+    env_file: .env
+
+  bakery-back:
+    container_name: bakery-back
+    depends_on:
+      db:
+        condition: service_healthy
+    image: cruibakeryonprem.azurecr.io/cloud/bakery-back:${UI_BAKERY_VERSION:-latest}
+    restart: always
+    env_file: .env
+
+  automation:
+    container_name: automation
+    image: cruibakeryonprem.azurecr.io/cloud/automation:${UI_BAKERY_VERSION:-latest}
+    restart: always
+    env_file: .env
+
+  python-runtime:
+    container_name: python-runtime
+    image: cruibakeryonprem.azurecr.io/cloud/python-runtime:${UI_BAKERY_VERSION:-latest}
+    restart: always
+    env_file: .env
+
+  db:
+    platform: linux/amd64
+    container_name: db
+    image: mysql:8.4
+    command: --mysql-native-password=ON --skip-log-bin
+    restart: always
+    cap_add:
+      - SYS_NICE # CAP_SYS_NICE
+    environment:
+      MYSQL_DATABASE: "bakery"
+      MYSQL_USER: "bakery"
+      MYSQL_PASSWORD: "${UI_BAKERY_DB_PASSWORD:-bakery}"
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - my-db:/var/lib/mysql
+    healthcheck:
+      test: mysql -h localhost -u bakery --password="$$MYSQL_PASSWORD" -e "select 1";
+      timeout: 1s
+      interval: 10s
+      retries: 10
+
+volumes:
+  my-db:
