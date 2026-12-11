@@ -80,6 +80,21 @@ The setup script generates the passwords of the embedded MySQL and Postgres data
 ### Other installation options
 For additional installation instructions, such as those for Azure, AWS, GCP, Kubernetes, and more, please visit the [documentation website](https://docs.uibakery.io/on-premise/installing-on-premise-version).
 
+### Using Floo managed Postgres
+
+[Floo](https://getfloo.com) runs production web apps for agents with managed Postgres, auth, scheduled jobs, and storage, all managed through its API and [MCP server](https://getfloo.com/docs/guides/mcp). If you would rather not run the bundled internal Postgres database (`bakery-db`) yourself, you can use a managed Postgres database on Floo as that datasource instead:
+
+1. Create a Postgres database on Floo and note the connection details (host, port, database, username, and password) it provides.
+1. Start UI Bakery with the Floo variant, using the same `.env` the basic installation generates:
+
+   ```bash
+   docker compose -f docker-compose-floo.yml up -d
+   ```
+
+1. In UI Bakery, add a Postgres datasource using the Floo connection details from step 1.
+
+`docker-compose-floo.yml` is `docker-compose.yml` without the `bakery-db` service and its `internal-db` volume. The primary UI Bakery database (`db`, MySQL) is unchanged: Floo Postgres replaces only the bundled internal Postgres datasource, not the MySQL database UI Bakery itself runs on. If you also want the primary database external, use `docker-compose-external-db.yml` and point `UI_BAKERY_DB_HOST` and the related `UI_BAKERY_DB_*` settings in `.env` at your external MySQL instance.
+
 ## Documentation
 
 For instructions on installing, updating, and managing the on-premise instance, please refer to the [documentation website](https://docs.uibakery.io/on-premise/ui-bakery-on-premise).
