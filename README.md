@@ -80,6 +80,22 @@ The setup script generates the passwords of the embedded MySQL and Postgres data
 ### Other installation options
 For additional installation instructions, such as those for Azure, AWS, GCP, Kubernetes, and more, please visit the [documentation website](https://docs.uibakery.io/on-premise/installing-on-premise-version).
 
+### Python runtime keys
+
+Signing is optional when network access to the Python runtime is restricted to datasource. To enable signing, generate a dedicated Ed25519 pair with OpenSSL 1.1.1 or later with Ed25519 support.
+
+For Compose, run these commands from the installation directory after configuring `.env`. The generator keeps an existing private key and writes the matching public key to `.env`.
+
+```bash
+curl -fsSLo generate-python-runtime-keys.sh https://raw.githubusercontent.com/uibakery/self-hosted/main/generate-python-runtime-keys.sh
+curl -fsSLo docker-compose.python-signing.yml https://raw.githubusercontent.com/uibakery/self-hosted/main/docker-compose.python-signing.yml
+bash generate-python-runtime-keys.sh .
+```
+
+The signing overlay loads the private key only into datasource. For the default Compose installation, set `COMPOSE_FILE=docker-compose.yml:docker-compose.python-signing.yml` in `.env` so regular Compose commands and the updater include the overlay. For an external database installation, include both `-f docker-compose-external-db.yml` and `-f docker-compose.python-signing.yml` in your Compose commands, including upgrades. When deploying the services individually, upgrade datasource first and Python runtime second.
+
+For Kubernetes, run the generator in an empty private directory before rolling out the workloads. In the `ui-bakery` namespace, use `python-runtime-signing.env` for the `ui-bakery-python-runtime-signing` Secret and the generated `.env`, which contains only the verification key, for the `ui-bakery-python-runtime-verification` ConfigMap. Roll out datasource first.
+
 ## Documentation
 
 For instructions on installing, updating, and managing the on-premise instance, please refer to the [documentation website](https://docs.uibakery.io/on-premise/ui-bakery-on-premise).

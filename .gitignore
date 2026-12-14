@@ -21,3 +21,4 @@ Thumbs.db
 .env
 .env_old
 ui-bakery-on-premise
+python-runtime-signing.env
