@@ -68,6 +68,8 @@ datasource_payload_secret=$(existing_or_generated_secret UI_BAKERY_DATASOURCE_PA
 project_private_key_secret=$(existing_or_generated_secret UI_BAKERY_PROJECT_PRIVATE_KEY_SECRET 32)
 auth_device_info_secret=$(existing_or_generated_secret UI_BAKERY_AUTH_DEVICE_INFO_SECRET 32)
 mfa_secret=$(existing_or_generated_secret UI_BAKERY_MFA_SECRET 32)
+python_verification_key=$(existing_env_value UI_BAKERY_PYTHON_RUNTIME_VERIFICATION_KEY)
+compose_file=$(existing_env_value COMPOSE_FILE)
 
 automation_signing_key=$(existing_env_value UI_BAKERY_AUTOMATION_SIGNING_KEY)
 if [ -z "${automation_signing_key}" ]; then
@@ -108,6 +110,12 @@ echo "UI_BAKERY_AUTH_DEVICE_INFO_SECRET=${auth_device_info_secret}" >> .env
 echo "UI_BAKERY_MFA_SECRET=${mfa_secret}" >> .env
 echo "UI_BAKERY_AUTOMATION_SIGNING_KEY=${automation_signing_key}" >> .env
 echo "UI_BAKERY_AUTOMATION_VERIFICATION_KEY=${automation_verification_key}" >> .env
+if [ -n "${python_verification_key}" ]; then
+  echo "UI_BAKERY_PYTHON_RUNTIME_VERIFICATION_KEY=${python_verification_key}" >> .env
+fi
+if [ -n "${compose_file}" ]; then
+  echo "COMPOSE_FILE=${compose_file}" >> .env
+fi
 echo "UI_BAKERY_INTERNAL_API_URL=http://bakery-back:8080" >> .env
 if [ -n "${db_password}" ]; then
   echo "UI_BAKERY_DB_PASSWORD=${db_password}" >> .env
