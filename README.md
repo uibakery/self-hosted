@@ -78,23 +78,16 @@ This document describes how to deploy ui-bakery on-prem via `install.sh` script.
 
 The setup script generates the passwords of the embedded MySQL and Postgres databases and saves them in `.env` as `UI_BAKERY_DB_PASSWORD` and `UI_BAKERY_INTERNAL_DATABASE_PASSWORD`. Running it again keeps the passwords and secrets already saved there.
 
+### Request signing keys
+
+`setup.sh` generates separate Ed25519 key pairs for automations and the Python runtime and saves them in `.env`. Each run reuses existing private keys and derives the matching public keys. If OpenSSL fails, setup stops before rewriting `.env`.
+
+Both Compose configurations load the shared `.env` into all seven application services. Each service can use the private keys to sign requests.
+
+For Kubernetes, put only `UI_BAKERY_PYTHON_RUNTIME_SIGNING_KEY` in a Secret for datasource and only `UI_BAKERY_PYTHON_RUNTIME_VERIFICATION_KEY` in a ConfigMap for the Python runtime. Roll out datasource first.
+
 ### Other installation options
 For additional installation instructions, such as those for Azure, AWS, GCP, Kubernetes, and more, please visit the [documentation website](https://docs.uibakery.io/on-premise/installing-on-premise-version).
-
-### Python runtime keys
-
-Signing is optional when network access to the Python runtime is restricted to datasource. To enable signing, generate a dedicated Ed25519 pair with OpenSSL 1.1.1 or later with Ed25519 support.
-
-For Compose, run these commands from the installation directory after configuring `.env`. The generator writes both keys to the shared `.env` file. Rerunning it reuses the private key and derives the matching public key.
-
-```bash
-curl -fsSLo generate-python-runtime-keys.sh https://raw.githubusercontent.com/uibakery/self-hosted/main/generate-python-runtime-keys.sh
-bash generate-python-runtime-keys.sh .
-```
-
-Both Compose configurations share `.env` across all seven application services. Any service with access to `UI_BAKERY_PYTHON_RUNTIME_SIGNING_KEY` can sign requests. To restrict signing to datasource, inject the private key only into datasource and keep it out of the shared `.env`.
-
-For Kubernetes, run the generator in an empty private directory. From the generated `.env`, put only `UI_BAKERY_PYTHON_RUNTIME_SIGNING_KEY` in a Secret for datasource and only `UI_BAKERY_PYTHON_RUNTIME_VERIFICATION_KEY` in a ConfigMap for the Python runtime. Roll out datasource first.
 
 ## Documentation
 

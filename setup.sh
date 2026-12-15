@@ -60,6 +60,21 @@ existing_or_generated_secret() {
   echo "${value:-$(generate_secret "$2")}"
 }
 
+signing_key_pair() {
+  local prefix="$1" signing_key verification_key
+  signing_key=$(existing_env_value "${prefix}_SIGNING_KEY")
+  set -o pipefail
+  if [ -z "${signing_key}" ]; then
+    signing_key=$(openssl genpkey -algorithm ED25519 -outform DER | openssl base64 -A) || return $?
+  fi
+  verification_key=$(
+    printf '%s' "${signing_key}" | openssl base64 -A -d |
+      openssl pkey -inform DER -pubout -outform DER | openssl base64 -A
+  ) || return $?
+  echo "${prefix}_SIGNING_KEY=${signing_key}"
+  echo "${prefix}_VERIFICATION_KEY=${verification_key}"
+}
+
 jwt_secret=$(existing_or_generated_secret UI_BAKERY_JWT_SECRET 42)
 jwt_service_account_secret=$(existing_or_generated_secret UI_BAKERY_JWT_SERVICE_ACCOUNT_SECRET 55)
 jwt_refresh_secret=$(existing_or_generated_secret UI_BAKERY_JWT_REFRESH_SECRET 42)
@@ -68,21 +83,9 @@ datasource_payload_secret=$(existing_or_generated_secret UI_BAKERY_DATASOURCE_PA
 project_private_key_secret=$(existing_or_generated_secret UI_BAKERY_PROJECT_PRIVATE_KEY_SECRET 32)
 auth_device_info_secret=$(existing_or_generated_secret UI_BAKERY_AUTH_DEVICE_INFO_SECRET 32)
 mfa_secret=$(existing_or_generated_secret UI_BAKERY_MFA_SECRET 32)
-python_signing_key=$(existing_env_value UI_BAKERY_PYTHON_RUNTIME_SIGNING_KEY)
-python_verification_key=$(existing_env_value UI_BAKERY_PYTHON_RUNTIME_VERIFICATION_KEY)
+automation_keys=$(signing_key_pair UI_BAKERY_AUTOMATION) || exit $?
+python_keys=$(signing_key_pair UI_BAKERY_PYTHON_RUNTIME) || exit $?
 compose_file=$(existing_env_value COMPOSE_FILE)
-
-automation_signing_key=$(existing_env_value UI_BAKERY_AUTOMATION_SIGNING_KEY)
-if [ -z "${automation_signing_key}" ]; then
-  automation_signing_key=$(
-    set -o pipefail
-    openssl genpkey -algorithm ED25519 -outform DER | openssl base64 -A
-  ) || exit $?
-fi
-automation_verification_key=$(
-  set -o pipefail
-  printf '%s' "${automation_signing_key}" | openssl base64 -A -d | openssl pkey -inform DER -pubout -outform DER | openssl base64 -A
-) || exit $?
 
 # An existing install keeps its database passwords: its database volumes were initialized with them.
 if [ -e .env ]; then
@@ -109,14 +112,8 @@ echo "UI_BAKERY_DATASOURCE_PAYLOAD_SECRET=${datasource_payload_secret}" >> .env
 echo "UI_BAKERY_PROJECT_PRIVATE_KEY_SECRET=${project_private_key_secret}" >> .env
 echo "UI_BAKERY_AUTH_DEVICE_INFO_SECRET=${auth_device_info_secret}" >> .env
 echo "UI_BAKERY_MFA_SECRET=${mfa_secret}" >> .env
-echo "UI_BAKERY_AUTOMATION_SIGNING_KEY=${automation_signing_key}" >> .env
-echo "UI_BAKERY_AUTOMATION_VERIFICATION_KEY=${automation_verification_key}" >> .env
-if [ -n "${python_signing_key}" ]; then
-  echo "UI_BAKERY_PYTHON_RUNTIME_SIGNING_KEY=${python_signing_key}" >> .env
-fi
-if [ -n "${python_verification_key}" ]; then
-  echo "UI_BAKERY_PYTHON_RUNTIME_VERIFICATION_KEY=${python_verification_key}" >> .env
-fi
+echo "${automation_keys}" >> .env
+echo "${python_keys}" >> .env
 if [ -n "${compose_file}" ]; then
   echo "COMPOSE_FILE=${compose_file}" >> .env
 fi
