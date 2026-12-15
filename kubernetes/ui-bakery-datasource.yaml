@@ -18,9 +18,6 @@ spec:
         envFrom:
           - configMapRef:
               name: ui-bakery-configmap
-          - secretRef:
-              name: ui-bakery-python-runtime-signing
-              optional: true
         resources:
           requests:
             memory: "512Mi"

@@ -18,9 +18,6 @@ spec:
         envFrom:
           - configMapRef:
               name: ui-bakery-configmap
-          - configMapRef:
-              name: ui-bakery-python-runtime-verification
-              optional: true
         resources:
           requests:
             memory: "256Mi"

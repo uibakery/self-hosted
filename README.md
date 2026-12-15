@@ -94,7 +94,7 @@ bash generate-python-runtime-keys.sh .
 
 The signing overlay loads the private key only into datasource. For the default Compose installation, set `COMPOSE_FILE=docker-compose.yml:docker-compose.python-signing.yml` in `.env` so regular Compose commands and the updater include the overlay. For an external database installation, include both `-f docker-compose-external-db.yml` and `-f docker-compose.python-signing.yml` in your Compose commands, including upgrades. When deploying the services individually, upgrade datasource first and Python runtime second.
 
-For Kubernetes, run the generator in an empty private directory before rolling out the workloads. In the `ui-bakery` namespace, use `python-runtime-signing.env` for the `ui-bakery-python-runtime-signing` Secret and the generated `.env` for the `ui-bakery-python-runtime-verification` ConfigMap. Keep only the generated key in each resource because `envFrom` loads every entry into the corresponding container. Roll out datasource first.
+For Kubernetes, run the generator in an empty private directory and configure the deployments manually. Create a Secret from `python-runtime-signing.env` and load it only into datasource. Create a ConfigMap from the generated `.env` and load it into the Python runtime. Roll out datasource first.
 
 ## Documentation
 
