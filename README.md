@@ -85,17 +85,16 @@ For additional installation instructions, such as those for Azure, AWS, GCP, Kub
 
 Signing is optional when network access to the Python runtime is restricted to datasource. To enable signing, generate a dedicated Ed25519 pair with OpenSSL 1.1.1 or later with Ed25519 support.
 
-For Compose, run these commands from the installation directory after configuring `.env`. The generator keeps an existing private key and writes the matching public key to `.env`.
+For Compose, run these commands from the installation directory after configuring `.env`. The generator writes both keys to the shared `.env` file. Rerunning it reuses the private key and derives the matching public key.
 
 ```bash
 curl -fsSLo generate-python-runtime-keys.sh https://raw.githubusercontent.com/uibakery/self-hosted/main/generate-python-runtime-keys.sh
-curl -fsSLo docker-compose.python-signing.yml https://raw.githubusercontent.com/uibakery/self-hosted/main/docker-compose.python-signing.yml
 bash generate-python-runtime-keys.sh .
 ```
 
-The signing overlay loads the private key only into datasource. For the default Compose installation, set `COMPOSE_FILE=docker-compose.yml:docker-compose.python-signing.yml` in `.env` so regular Compose commands and the updater include the overlay. For an external database installation, include both `-f docker-compose-external-db.yml` and `-f docker-compose.python-signing.yml` in your Compose commands, including upgrades. When deploying the services individually, upgrade datasource first and Python runtime second.
+Both Compose configurations share `.env` across all seven application services. Any service with access to `UI_BAKERY_PYTHON_RUNTIME_SIGNING_KEY` can sign requests. To restrict signing to datasource, inject the private key only into datasource and keep it out of the shared `.env`.
 
-For Kubernetes, run the generator in an empty private directory and configure the deployments manually. Create a Secret from `python-runtime-signing.env` and load it only into datasource. Create a ConfigMap from the generated `.env` and load it into the Python runtime. Roll out datasource first.
+For Kubernetes, run the generator in an empty private directory. From the generated `.env`, put only `UI_BAKERY_PYTHON_RUNTIME_SIGNING_KEY` in a Secret for datasource and only `UI_BAKERY_PYTHON_RUNTIME_VERIFICATION_KEY` in a ConfigMap for the Python runtime. Roll out datasource first.
 
 ## Documentation
 
