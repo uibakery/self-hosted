@@ -8,7 +8,7 @@ signing_file="$key_dir/python-runtime-signing.env"
 env_file="$key_dir/.env"
 
 if [[ ! -s "$signing_file" ]]; then
-  signing_key="$(openssl genpkey -algorithm ED25519 | openssl pkcs8 -topk8 -nocrypt -outform DER | openssl base64 -A)"
+  signing_key="$(openssl genpkey -algorithm ED25519 -outform DER | openssl base64 -A)"
   temporary_file="$(mktemp "$signing_file.XXXXXX")"
   printf 'UI_BAKERY_PYTHON_RUNTIME_SIGNING_KEY=%s\n' "$signing_key" > "$temporary_file"
   mv "$temporary_file" "$signing_file"
