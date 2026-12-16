@@ -77,7 +77,7 @@ fi
 curl -s -k -L -o docker-compose.yml https://raw.githubusercontent.com/uibakery/self-hosted/main/docker-compose.yml
 
 export SESSION_ID
-bash ./setup.sh
+bash ./setup.sh || exit $?
 echo "Starting the application... May require sudo password"
 
 if [ -z "$DOCKER_COMPOSE_COMMAND" ]; then
