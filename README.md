@@ -78,14 +78,6 @@ This document describes how to deploy ui-bakery on-prem via `install.sh` script.
 
 The setup script generates the passwords of the embedded MySQL and Postgres databases and saves them in `.env` as `UI_BAKERY_DB_PASSWORD` and `UI_BAKERY_INTERNAL_DATABASE_PASSWORD`. Running it again keeps the passwords and secrets already saved there.
 
-### Request signing keys
-
-`setup.sh` generates separate Ed25519 key pairs for automations and the Python runtime and saves them in `.env`. Each run reuses existing private keys and derives the matching public keys. If OpenSSL fails, setup stops before rewriting `.env`.
-
-Both Compose configurations load the shared `.env` into all seven application services. Each service can use the private keys to sign requests.
-
-For Kubernetes, put only `UI_BAKERY_PYTHON_RUNTIME_SIGNING_KEY` in a Secret for datasource and only `UI_BAKERY_PYTHON_RUNTIME_VERIFICATION_KEY` in a ConfigMap for the Python runtime. Roll out datasource first.
-
 ### Other installation options
 For additional installation instructions, such as those for Azure, AWS, GCP, Kubernetes, and more, please visit the [documentation website](https://docs.uibakery.io/on-premise/installing-on-premise-version).
 
